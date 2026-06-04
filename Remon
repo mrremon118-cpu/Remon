@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Remon Final Fix - Exact Center Text</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap');
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+    margin: 0; padding: 10px; background: #000;
+    font-family: 'Tiro Bangla', serif;
+    display: flex; flex-direction: column; align-items: center;
+}
+
+.wrapper { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; }
+
+.card-scaler { zoom: 0.8; }
+@media screen and (max-height: 700px) { .card-scaler { zoom: 0.75; } }
+
+/* CSS নয়েজ টেক্সচার */
+.noise-bg {
+    background-color: #e4e7eb !important;
+    background-image: 
+        linear-gradient(rgba(228, 231, 235, 0.4), rgba(228, 231, 235, 0.4)),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.15'/%3E%3C/svg%3E") !important;
+}
+
+/* কার্ড স্টাইল */
+.card {
+    width: 360px; height: 480px; 
+    position: relative; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+}
+
+#img-box { width: 100%; height: 215px; background: #000; position: relative; overflow: hidden; flex-shrink: 0; }
+#preview-img { position: absolute; width: 100%; min-height: 100%; top: 0; left: 0; transform-origin: center; display: none; }
+.bw-style { filter: grayscale(100%) contrast(1.1); }
+
+.profile-bar {
+    display: flex; align-items: center; padding: 12px 18px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08); 
+    z-index: 10;
+}
+.profile-circle {
+    width: 44px; height: 44px; border-radius: 50%; background: #000;
+    display: flex; align-items: center; justify-content: center;
+    margin-right: 12px; border: 1.5px solid #333; color: #fff; overflow: hidden;
+    font-size: 14px; font-weight: bold;
+}
+
+.user-text h4 { margin: 0; font-size: 16px; color: #111; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.verify-badge { background: #1877f2; color: #fff; font-size: 8px; width: 14px; height: 14px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.user-text p { margin: 0; font-size: 11px; color: #555; }
+
+/* কার্ডের বডি */
+.card-body {
+    padding: 15px 30px; 
+    flex-grow: 1; 
+    display: flex; 
+    flex-direction: column;
+    justify-content: center; 
+    overflow: hidden; 
+    position: relative;
+    max-height: 196px;
+}
+
+#text { 
+    font-size: 15px; color: #1a1a1a; line-height: 1.5; text-align: center;
+    word-break: break-word; white-space: pre-wrap; width: 100%;
+    margin: 0; padding: 0;
+    font-family: 'Tiro Bangla', serif;
+}
+
+.credit { text-align: right; font-size: 9px; color: #777; padding: 5px 20px; margin-top: auto; }
+
+/* কন্ট্রোল প্যানেল */
+.panel {
+    width: 100%; background: #111; padding: 15px;
+    border-radius: 20px; border: 1px solid #222; margin-top: 10px; color: #fff;
+}
+
+.label-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 5px; color: #aaa; }
+.val-badge { background: #22c55e; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+
+.slider-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.mini-btn { background: #333; color: #fff; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px; }
+.slider-group input { flex-grow: 1; accent-color: #22c55e; }
+
+.btn-row { display: flex; gap: 5px; margin-bottom: 12px; }
+.btn-row button { flex: 1; padding: 10px; border-radius: 8px; background: #222; color: #fff; border: 1px solid #333; font-size: 10px; font-weight: bold; cursor: pointer; }
+.active-btn { background: #22c55e !important; color: #000 !important; border: none !important; }
+
+.pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 100px; }
+.pos-btn { background: #333; color: #fff; border: none; padding: 8px; border-radius: 5px; font-size: 12px; }
+
+input[type="text"], textarea { 
+    width: 100%; margin-bottom: 8px; padding: 12px; border-radius: 10px; border: 1px solid #222; 
+    background: #000; color: #fff; font-size: 13px; outline: none; font-family: 'Tiro Bangla', serif;
+}
+
+/* ফাইল ইনপুট স্টাইল */
+.file-up { margin-bottom: 15px; border: 1px dashed #444; padding: 10px; border-radius: 10px; width: 100%; color: #888; font-size: 12px; }
+
+.save-btn { width: 100%; padding: 15px; border-radius: 12px; background: #22c55e; border: none; color: #000; font-size: 16px; font-weight: 800; cursor: pointer; }
+.reset-btn { width: 100%; padding: 10px; border-radius: 12px; background: #333; border: 1px solid #444; color: #fff; font-size: 13px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+
+#toast { display: none; position: fixed; top: 15px; background: #22c55e; color: #000; padding: 10px 20px; border-radius: 30px; font-size: 13px; z-index: 9999; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="toast">প্রসেসিং হচ্ছে...</div>
+
+<div class="wrapper">
+    <div class="card-scaler">
+        <div class="card noise-bg" id="card">
+            <div id="img-box"><img id="preview-img" alt=""></div>
+            <div class="profile-bar noise-bg">
+                <div class="profile-circle"><span id="circle-name">রিমন</span></div>
+                <div class="user-text">
+                  <h4 id="title">রিমন <span class="verify-badge">✓</span></h4>
+                  <p>Just now · Public</p>
+                </div>
+            </div>
+            <div class="card-body noise-bg" id="body-container">
+                <div id="text">আপনার মনের কথা এখানে লিখুন...</div>
+            </div>
+            <div class="credit noise-bg">লেখা:- সংগৃহীত</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="label-row"><span>Upload Image:</span></div>
+        <input type="file" id="imgInput" accept="image/*" class="file-up">
+
+        <div class="btn-row">
+            <button onclick="setMode('normal')" id="m-normal" class="active-btn">Original Color</button>
+            <button onclick="setMode('bw')" id="m-bw">B&W Filter</button>
+        </div>
+
+        <div class="label-row"><span>Image Adjust:</span></div>
+        <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px;">
+            <input type="range" id="zoomRange" min="0.5" max="4" step="0.1" value="1" style="flex:1;">
+            <div class="pos-grid">
+                <span></span><button class="pos-btn" onclick="moveImg('up')">▲</button><span></span>
+                <button class="pos-btn" onclick="moveImg('left')">◀</button>
+                <button class="pos-btn" onclick="moveImg('down')">▼</button>
+                <button class="pos-btn" onclick="moveImg('right')">▶</button>
+            </div>
+        </div>
+
+        <div class="label-row"><span>Vertical Position:</span></div>
+        <div class="btn-row">
+            <button onclick="setVAlign('flex-start')" id="v-up">UP</button>
+            <button onclick="setVAlign('center')" id="v-mid" class="active-btn">CENTER</button>
+            <button onclick="setVAlign('flex-end')" id="v-down">DOWN</button>
+        </div>
+
+        <div class="label-row"><span>Font Size (Max):</span> <span class="val-badge" id="sizeVal">15</span></div>
+        <div class="slider-group">
+            <button class="mini-btn" onclick="adjustValue('textSizeRange', -1)">−</button>
+            <input type="range" id="textSizeRange" min="10" max="60" step="1" value="15">
+            <button class="mini-btn" onclick="adjustValue('textSizeRange', 1)">+</button>
+        </div>
+
+        <div class="label-row"><span>Alignment:</span></div>
+        <div class="btn-row">
+            <button onclick="setAlign('left')" id="a-left">Left</button>
+            <button onclick="setAlign('center')" id="a-center" class="active-btn">Center</button>
+            <button onclick="setAlign('right')" id="a-right">Right</button>
+        </div>
+
+        <input type="text" id="titleInput" value="রিমন">
+        <textarea id="textInput" rows="2" placeholder="স্ট্যাটাস লিখুন..."></textarea>
+        
+        <button onclick="downloadCanvasHD()" class="save-btn">SAVE ULTRA HD IMAGE</button>
+        <button onclick="resetDefaults()" class="reset-btn">RESET DEFAULTS</button>
+    </div>
+</div>
+
+<script>
+let zoom = 1, posX = 0, posY = 0, mode = 'normal';
+let currentVAlign = 'center';
+let currentAlign = 'center';
+let uploadedImgObject = null; 
+
+const previewImg = document.getElementById('preview-img');
+const textDisplay = document.getElementById('text');
+const bodyContainer = document.getElementById('body-container');
+
+function autoFitText() {
+    let fontSize = parseInt(document.getElementById('textSizeRange').value);
+    textDisplay.style.fontSize = fontSize + "px";
+    const maxHeight = bodyContainer.clientHeight - 20;
+    while (textDisplay.scrollHeight > maxHeight && fontSize > 8) {
+        fontSize -= 0.5;
+        textDisplay.style.fontSize = fontSize + "px";
+    }
+}
+
+function adjustValue(id, delta) {
+    const el = document.getElementById(id);
+    el.value = parseFloat(el.value) + delta;
+    el.dispatchEvent(new Event('input'));
+}
+
+function setVAlign(val) {
+    currentVAlign = val;
+    bodyContainer.style.justifyContent = val;
+    document.querySelectorAll('[id^="v-"]').forEach(b => b.classList.remove('active-btn'));
+    if(val === 'flex-start') document.getElementById('v-up').classList.add('active-btn');
+    if(val === 'center') document.getElementById('v-mid').classList.add('active-btn');
+    if(val === 'flex-end') document.getElementById('v-down').classList.add('active-btn');
+}
+
+document.getElementById('textSizeRange').oninput = function() {
+    document.getElementById('sizeVal').innerText = this.value;
+    autoFitText();
+};
+
+function moveImg(dir) {
+    if(dir === 'up') posY -= 10; if(dir === 'down') posY += 10;
+    if(dir === 'left') posX -= 10; if(dir === 'right') posX += 10;
+    updateImageStyle();
+}
+
+document.getElementById('zoomRange').oninput = function() { zoom = this.value; updateImageStyle(); };
+function updateImageStyle() { previewImg.style.transform = `translate(${posX}px, ${posY}px) scale(${zoom})`; }
+
+function setAlign(al) {
+    currentAlign = al;
+    textDisplay.style.textAlign = al;
+    document.querySelectorAll('[id^="a-"]').forEach(b => b.classList.remove('active-btn'));
+    document.getElementById('a-' + al).classList.add('active-btn');
+}
+
+function setMode(m) {
+    mode = m;
+    document.querySelectorAll('[id^="m-"]').forEach(b => b.classList.remove('active-btn'));
+    document.getElementById('m-' + m).classList.add('active-btn');
+    if(m === 'bw') previewImg.classList.add('bw-style');
+    else previewImg.classList.remove('bw-style');
+}
+
+document.getElementById('titleInput').oninput = e => {
+    let val = e.target.value || "নাম";
+    document.getElementById('title').innerHTML = val + ' <span class="verify-badge">✓</span>';
+    document.getElementById('circle-name').innerText = val;
+    fitNameToCircle();
+};
+
+document.getElementById('textInput').oninput = e => {
+    textDisplay.innerText = e.target.value || "আপনার মনের কথা এখানে লিখুন...";
+    autoFitText();
+};
+
+document.getElementById('imgInput').onchange = e => {
+    if(!e.target.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = ev => { 
+        previewImg.src = ev.target.result; 
+        previewImg.style.display = 'block'; 
+        
+        uploadedImgObject = new Image();
+        uploadedImgObject.src = ev.target.result;
+    };
+    reader.readAsDataURL(e.target.files[0]);
+};
+
+function fitNameToCircle() {
+    const circleName = document.getElementById('circle-name');
+    let size = 14; circleName.style.fontSize = size + "px";
+    while (circleName.scrollWidth > 38 && size > 6) { size -= 0.5; circleName.style.fontSize = size + "px"; }
+}
+
+function resetDefaults() {
+    zoom = 1; posX = 0; posY = 0;
+    uploadedImgObject = null;
+    document.getElementById('zoomRange').value = 1;
+    document.getElementById('imgInput').value = "";
+    previewImg.src = "";
+    previewImg.style.display = 'none';
+    updateImageStyle();
+
+    document.getElementById('titleInput').value = "রিমন";
+    document.getElementById('title').innerHTML = 'রিমন <span class="verify-badge">✓</span>';
+    document.getElementById('circle-name').innerText = "রিমন";
+    document.getElementById('textInput').value = "";
+    textDisplay.innerText = "আপনার মনের কথা এখানে লিখুন...";
+
+    document.getElementById('textSizeRange').value = 15;
+    document.getElementById('sizeVal').innerText = "15";
+
+    setMode('normal');
+    setAlign('center');   
+    setVAlign('center');  
+    
+    fitNameToCircle();
+    autoFitText();
+}
+
+function wrapText(ctx, text, maxWidth) {
+    let words = text.split(' ');
+    let lines = [];
+    let currentLine = '';
+
+    for (let n = 0; n < words.length; n++) {
+        if (words[n].includes('\n')) {
+            let subWords = words[n].split('\n');
+            for (let i = 0; i < subWords.length; i++) {
+                let testLine = currentLine + subWords[i] + ' ';
+                let metrics = ctx.measureText(testLine);
+                if (metrics.width > maxWidth && n > 0) {
+                    lines.push(currentLine.trim());
+                    currentLine = subWords[i] + ' ';
+                } else {
+                    currentLine = testLine;
+                }
+                if (i < subWords.length - 1) {
+                    lines.push(currentLine.trim());
+                    currentLine = '';
+                }
+            }
+        } else {
+            let testLine = currentLine + words[n] + ' ';
+            let metrics = ctx.measureText(testLine);
+            if (metrics.width > maxWidth) {
+                lines.push(currentLine.trim());
+                currentLine = words[n] + ' ';
+            } else {
+                currentLine = testLine;
+            }
+        }
+    }
+    lines.push(currentLine.trim());
+    return lines.filter(line => line.length > 0);
+}
+
+function downloadCanvasHD() {
+    const toast = document.getElementById('toast');
+    toast.style.display = 'block';
+
+    document.fonts.ready.then(() => {
+        setTimeout(() => {
+            const scale = 4;
+            const cWidth = 360 * scale;
+            const cHeight = 480 * scale;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cWidth;
+            canvas.height = cHeight;
+            const ctx = canvas.getContext('2d');
+
+            // ১. বেস ব্যাকগ্রাউন্ড
+            ctx.fillStyle = "#e4e7eb";
+            ctx.fillRect(0, 0, cWidth, cHeight);
+
+            // ২. নয়েজ টেক্সচার
+            for (let x = 0; x < cWidth; x += 2) {
+                for (let y = 0; y < cHeight; y += 2) {
+                    if (Math.random() > 0.85) {
+                        let noiseAlpha = Math.random() * 0.07;
+                        ctx.fillStyle = `rgba(0,0,0,${noiseAlpha})`;
+                        ctx.fillRect(x, y, 2, 2);
+                    }
+                }
+            }
+
+            // ৩. ইমেজ প্রসেসিং
+            const imgBoxHeight = 215 * scale;
+            if (uploadedImgObject && uploadedImgObject.complete && uploadedImgObject.naturalWidth !== 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, cWidth, imgBoxHeight);
+                ctx.clip();
+
+                let drawWidth = cWidth * zoom;
+                let drawHeight = (cWidth / (uploadedImgObject.naturalWidth / uploadedImgObject.naturalHeight)) * zoom;
+                
+                if(drawHeight < imgBoxHeight) {
+                    drawHeight = imgBoxHeight * zoom;
+                    drawWidth = (imgBoxHeight * (uploadedImgObject.naturalWidth / uploadedImgObject.naturalHeight)) * zoom;
+                }
+
+                let dx = (cWidth - drawWidth) / 2 + (posX * scale);
+                let dy = (imgBoxHeight - drawHeight) / 2 + (posY * scale);
+
+                ctx.drawImage(uploadedImgObject, dx, dy, drawWidth, drawHeight);
+
+                if (mode === 'bw') {
+                    let imgData = ctx.getImageData(0, 0, cWidth, imgBoxHeight);
+                    let data = imgData.data;
+                    for (let i = 0; i < data.length; i += 4) {
+                        let avg = (data[i] + data[i+1] + data[i+2]) / 3;
+                        data[i] = data[i+1] = data[i+2] = avg;
+                    }
+                    ctx.putImageData(imgData, 0, 0);
+                }
+                ctx.restore();
+            } else {
+                ctx.fillStyle = "#000000";
+                ctx.fillRect(0, 0, cWidth, imgBoxHeight);
+            }
+
+            // ৪. প্রোফাইল বার ও জোড়া দাগ 
+            const profileBarY = imgBoxHeight;
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.08)";
+            ctx.lineWidth = 1 * scale;
+            
+            ctx.beginPath();
+            ctx.moveTo(0, profileBarY);
+            ctx.lineTo(cWidth, profileBarY);
+            ctx.stroke();
+
+            const bottomLineY = profileBarY + 68 * scale;
+            ctx.beginPath();
+            ctx.moveTo(0, bottomLineY);
+            ctx.lineTo(cWidth, bottomLineY);
+            ctx.stroke();
+
+            // প্রোফাইল সার্কেল
+            const circleRadius = 22 * scale;
+            const circleX = (18 + 22) * scale;
+            const circleY = profileBarY + (12 + 22) * scale;
+            ctx.fillStyle = "#000000";
+            ctx.beginPath();
+            ctx.arc(circleX, circleY, circleRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `bold ${13 * scale}px 'Tiro Bangla', serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            let profileName = document.getElementById('circle-name').innerText;
+            ctx.fillText(profileName, circleX, circleY + (1*scale));
+
+            // প্রোফাইল নাম ও ব্যাজ
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillStyle = "#111111";
+            ctx.font = `bold ${16 * scale}px 'Tiro Bangla', serif`;
+            
+            let titleName = document.getElementById('titleInput').value || "রিমন";
+            let textX = (18 + 44 + 12) * scale;
+            let textY = profileBarY + 12 * scale;
+            ctx.fillText(titleName, textX, textY);
+
+            let nameWidth = ctx.measureText(titleName).width;
+            let badgeX = textX + nameWidth + 6 * scale;
+            let badgeY = textY + 4 * scale;
+            let badgeRadius = 7 * scale;
+
+            ctx.fillStyle = "#1877f2";
+            ctx.beginPath();
+            ctx.arc(badgeX + badgeRadius, badgeY + badgeRadius, badgeRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5 * scale;
+            ctx.beginPath();
+            ctx.moveTo(badgeX + 4 * scale, badgeY + 7 * scale);
+            ctx.lineTo(badgeX + 6.5 * scale, badgeY + 9.5 * scale);
+            ctx.lineTo(badgeX + 10 * scale, badgeY + 4.5 * scale);
+            ctx.stroke();
+
+            ctx.fillStyle = "#555555";
+            ctx.font = `${11 * scale}px 'Tiro Bangla', serif`;
+            ctx.fillText("Just now · Public", textX, textY + 20 * scale);
+
+            // ৫. স্ট্যাটাস মেইন টেক্সট (সেন্টার পজিশন ফিক্সড)
+            const bodyY = bottomLineY;
+            const creditHeight = 25 * scale; // ক্রেডিট টেক্সটের জন্য সংরক্ষিত স্পেস
+            const bodyH = cHeight - bodyY - creditHeight; // একদম নিখুঁত টেক্সট এরিয়া হাইট
+            
+            const paddingX = 30 * scale; 
+            const maxWidth = cWidth - (paddingX * 2);
+
+            ctx.fillStyle = "#1a1a1a";
+            let currentFontSize = parseFloat(textDisplay.style.fontSize) * scale;
+            ctx.font = `${currentFontSize}px 'Tiro Bangla', serif`;
+            
+            // textBaseline অ্যালগরিদম "top" এ পরিবর্তন করা হলো নিখুঁত সেন্টারিং এর জন্য
+            ctx.textBaseline = "top"; 
+
+            let mainText = textDisplay.innerText;
+            let lines = wrapText(ctx, mainText, maxWidth);
+            let lineHeight = currentFontSize * 1.5; 
+            let totalTextHeight = lines.length * lineHeight - (currentFontSize * 0.5); // সঠিক হাইট অ্যাডজাস্টমেন্ট
+
+            if (totalTextHeight > (bodyH - (20 * scale))) {
+                currentFontSize = currentFontSize * 0.85;
+                ctx.font = `${currentFontSize}px 'Tiro Bangla', serif`;
+                lineHeight = currentFontSize * 1.5;
+                lines = wrapText(ctx, mainText, maxWidth);
+                totalTextHeight = lines.length * lineHeight - (currentFontSize * 0.5);
+            }
+
+            // একদম নির্ভুল সেন্টার স্টার্ট পয়েন্ট ক্যালকুলেশন
+            let startY = bodyY + (bodyH - totalTextHeight) / 2;
+            
+            if (currentVAlign === 'flex-start') {
+                startY = bodyY + (20 * scale);
+            } else if (currentVAlign === 'flex-end') {
+                startY = (bodyY + bodyH) - totalTextHeight - (10 * scale);
+            }
+
+            // লাইন ড্রয়িং লুপ
+            lines.forEach((line, index) => {
+                let lineX = cWidth / 2;
+                if (currentAlign === 'left') {
+                    ctx.textAlign = "left";
+                    lineX = paddingX;
+                } else if (currentAlign === 'right') {
+                    ctx.textAlign = "right";
+                    lineX = cWidth - paddingX;
+                } else {
+                    ctx.textAlign = "center";
+                }
+                ctx.fillText(line, lineX, startY + (index * lineHeight));
+            });
+
+            // ৬. ক্রেডিট টেক্সট
+            ctx.textAlign = "right";
+            ctx.textBaseline = "bottom";
+            ctx.fillStyle = "#777777";
+            ctx.font = `${9 * scale}px 'Tiro Bangla', serif`;
+            ctx.fillText("লেখা:- সংগৃহীত", cWidth - 20 * scale, cHeight - 5 * scale);
+
+            // ইমেজ ডাউনলোড ট্রিগার
+            const link = document.createElement("a");
+            link.href = canvas.toDataURL("image/png", 1.0);
+            link.download = "Remon_Editor_Exact_Center_HD.png";
+            link.click();
+            
+            toast.style.display = 'none';
+        }, 150);
+    });
+}
+
+window.onload = () => { fitNameToCircle(); setVAlign('center'); autoFitText(); };
+</script>
+
+</body>
+</html>
